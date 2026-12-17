@@ -17,6 +17,14 @@ docker run --rm -e TARGET=example.com ghcr.io/samma-io/samma-basic-scanner
 | `ip` | `ipv4_prefixes` (/24), `ipv6_prefixes` (/48) | exact addresses, the one connected to |
 | `ports` | `open` (fixed port list, TCP connect) | the list checked |
 | `tls` (443) | `protocols`, `ciphers`, `alpn`, `cert_issuer`, `cert_names`, `cert_key`, `cert_sha256`, `cert_trust` | expiry, days left, serial, subject |
+| `ssh` (22) | `banner`, `host_keys` (type and fingerprint) | |
+| `redirects` | `http`, `https`: the chain from `/`, without query strings | |
+| `headers` | security headers, `server`, `x-powered-by` | all headers except cookies, status |
+| `cookies` | `cookies`: name (generated parts masked) and flags, never values | |
+| `web` | `script_origins`, `scripts`, `styles`, `sri`, `inline_scripts`, `generator`, `favicon_sha256` | page title |
+
+The web modules request `/`, redirects that stay on the target, and the favicon. They never request
+third-party hosts. Bundler file names (`/_next/`, `/chunks/`) are reduced to `*.js`.
 
 ## Output
 
