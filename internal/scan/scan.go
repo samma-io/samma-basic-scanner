@@ -36,6 +36,8 @@ type Problem struct {
 	Check    finding.Check
 	Endpoint finding.Endpoint
 	Evidence string
+	// Raw is optional detail stored with the finding.
+	Raw map[string]any
 }
 
 // Result is what a module found.
@@ -85,7 +87,7 @@ func Modules(ctx context.Context, t Target, modules []Module, emit Emit) (failed
 			}
 		}
 		for _, p := range res.Problems {
-			if err := emit(p.Check, p.Endpoint, p.Evidence, nil); err != nil {
+			if err := emit(p.Check, p.Endpoint, p.Evidence, p.Raw); err != nil {
 				return failed, len(modules), err
 			}
 		}
