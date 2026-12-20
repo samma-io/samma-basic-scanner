@@ -121,3 +121,31 @@ func TestNoServerIsEmptyAndServerErrorIsUnknown(t *testing.T) {
 		}
 	}
 }
+
+func TestReferrerAndPermissionsPolicy(t *testing.T) {
+	ids := func(set map[string]string) []string {
+		s := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			for k, v := range set {
+				w.Header().Set(k, v)
+			}
+		}))
+		defer s.Close()
+		res, err := Headers{&Site{HTTPPort: "1", HTTPSPort: port(t, s)}}.Scan(context.Background(), target())
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out []string
+		for _, p := range res.Problems {
+			if strings.Contains(p.Check.ID, "REFERRER") || strings.Contains(p.Check.ID, "PERMISSIONS") {
+				out = append(out, p.Check.ID)
+			}
+		}
+		return out
+	}
+	if got := ids(nil); !reflect.DeepEqual(got, []string{"SAMMA-BASIC-HEADERS-NO-REFERRER-POLICY", "SAMMA-BASIC-HEADERS-NO-PERMISSIONS-POLICY"}) {
+		t.Fatalf("missing: %v", got)
+	}
+	if got := ids(map[string]string{"Referrer-Policy": "no-referrer", "Permissions-Policy": "camera=()"}); len(got) != 0 {
+		t.Fatalf("present: %v", got)
+	}
+}

@@ -23,11 +23,13 @@ func header(id, severity, title, fix string) finding.Check {
 }
 
 var (
-	noHSTS    = header("NO-HSTS", finding.Medium, "Strict-Transport-Security is missing", "Send Strict-Transport-Security on HTTPS responses.")
-	noCSP     = header("NO-CSP", finding.Low, "Content-Security-Policy is missing", "Send a Content-Security-Policy.")
-	noSniff   = header("NO-NOSNIFF", finding.Low, "X-Content-Type-Options is missing", "Send X-Content-Type-Options: nosniff.")
-	noFraming = header("NO-FRAME-PROTECTION", finding.Low, "Page may be framed by other sites", "Set frame-ancestors in the CSP, or X-Frame-Options.")
-	version   = header("VERSION-BANNER", finding.Low, "Response header reveals a software version", "Remove version numbers from Server and X-Powered-By.")
+	noHSTS        = header("NO-HSTS", finding.Medium, "Strict-Transport-Security is missing", "Send Strict-Transport-Security on HTTPS responses.")
+	noCSP         = header("NO-CSP", finding.Low, "Content-Security-Policy is missing", "Send a Content-Security-Policy.")
+	noSniff       = header("NO-NOSNIFF", finding.Low, "X-Content-Type-Options is missing", "Send X-Content-Type-Options: nosniff.")
+	noFraming     = header("NO-FRAME-PROTECTION", finding.Low, "Page may be framed by other sites", "Set frame-ancestors in the CSP, or X-Frame-Options.")
+	noReferrer    = header("NO-REFERRER-POLICY", finding.Low, "Referrer-Policy is missing", "Send Referrer-Policy: strict-origin-when-cross-origin (or stricter) so URLs are not leaked to other sites.")
+	noPermissions = header("NO-PERMISSIONS-POLICY", finding.Info, "Permissions-Policy is missing", "Send a Permissions-Policy that disables browser features the site does not use, such as camera, microphone and geolocation.")
+	version       = header("VERSION-BANNER", finding.Low, "Response header reveals a software version", "Remove version numbers from Server and X-Powered-By.")
 )
 
 // Headers records the security headers of the front page.
@@ -82,6 +84,12 @@ func (m Headers) Scan(ctx context.Context, t scan.Target) (scan.Result, error) {
 	}
 	if h.Get("x-frame-options") == "" && !strings.Contains(csp, "frame-ancestors") {
 		problem(noFraming, "")
+	}
+	if h.Get("referrer-policy") == "" {
+		problem(noReferrer, "")
+	}
+	if h.Get("permissions-policy") == "" {
+		problem(noPermissions, "")
 	}
 	var banners []string
 	for _, name := range []string{"server", "x-powered-by"} {
