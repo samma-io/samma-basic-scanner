@@ -1,0 +1,144 @@
+# Web servers, proxies and CDNs. A Server header is trusted at weight 100.
+- name: nginx
+  category: webserver
+  matchers:
+    - {in: header, name: Server, regex: '^nginx(?:/(?P<version>[0-9][0-9.]*))?'}
+    - {in: notfound_body, regex: '<center>nginx(?:/(?P<version>[0-9][0-9.]*))?</center>'}
+  tests:
+    - {headers: {Server: nginx/1.27.5}, expect: [nginx@1.27.5]}
+    - {headers: {Server: nginx}, expect: [nginx]}
+    - {notfound: {status: 404, body: '<html><center><h1>404 Not Found</h1></center><hr><center>nginx/1.24.0</center></html>'}, expect: [nginx@1.24.0]}
+    - {headers: {Server: Apache/2.4.58}, expect: []}
+- name: apache
+  category: webserver
+  matchers:
+    - {in: header, name: Server, regex: '^Apache(?:/(?P<version>[0-9][0-9.]*))?(?:\s|$)'}
+  tests:
+    - {headers: {Server: Apache/2.4.58 (Ubuntu)}, expect: [apache@2.4.58]}
+    - {headers: {Server: Apache-Coyote/1.1}, expect: []}
+- name: iis
+  category: webserver
+  matchers:
+    - {in: header, name: Server, regex: '^Microsoft-IIS(?:/(?P<version>[0-9][0-9.]*))?'}
+  tests:
+    - {headers: {Server: Microsoft-IIS/10.0}, expect: [iis@10.0]}
+    - {headers: {Server: nginx}, expect: []}
+- name: caddy
+  category: webserver
+  matchers:
+    - {in: header, name: Server, regex: '^Caddy'}
+  tests:
+    - {headers: {Server: Caddy}, expect: [caddy]}
+    - {headers: {Server: nginx}, expect: []}
+- name: lighttpd
+  category: webserver
+  matchers:
+    - {in: header, name: Server, regex: '^lighttpd(?:/(?P<version>[0-9][0-9.]*))?'}
+  tests:
+    - {headers: {Server: lighttpd/1.4.71}, expect: [lighttpd@1.4.71]}
+    - {headers: {Server: nginx}, expect: []}
+- name: litespeed
+  category: webserver
+  matchers:
+    - {in: header, name: Server, regex: '^LiteSpeed'}
+  tests:
+    - {headers: {Server: LiteSpeed}, expect: [litespeed]}
+    - {headers: {Server: nginx}, expect: []}
+- name: openresty
+  category: webserver
+  matchers:
+    - {in: header, name: Server, regex: '^openresty(?:/(?P<version>[0-9][0-9.]*))?'}
+  tests:
+    - {headers: {Server: openresty/1.25.3.1}, expect: [openresty@1.25.3.1]}
+    - {headers: {Server: nginx}, expect: []}
+- name: gunicorn
+  category: webserver
+  matchers:
+    - {in: header, name: Server, regex: '^gunicorn(?:/(?P<version>[0-9][0-9.]*))?'}
+  tests:
+    - {headers: {Server: gunicorn/21.2.0}, expect: [gunicorn@21.2.0]}
+    - {headers: {Server: nginx}, expect: []}
+- name: jetty
+  category: webserver
+  matchers:
+    - {in: header, name: Server, regex: '^Jetty\(?(?P<version>[0-9]+(?:\.[0-9]+)*)?'}
+  tests:
+    - {headers: {Server: Jetty(9.4.51.v20230217)}, expect: [jetty@9.4.51]}
+    - {headers: {Server: nginx}, expect: []}
+- name: tomcat
+  category: webserver
+  matchers:
+    - {in: notfound_body, regex: 'Apache Tomcat(?:/(?P<version>[0-9][0-9.]*))?'}
+    - {in: body, regex: '<title>Apache Tomcat(?:/(?P<version>[0-9][0-9.]*))?'}
+  tests:
+    - {notfound: {status: 404, body: '<h3>Apache Tomcat/10.1.19</h3>'}, expect: [tomcat@10.1.19]}
+    - {body: '<title>Apache Tomcat/9.0.85</title>', expect: [tomcat@9.0.85]}
+    - {body: '<title>Welcome</title>', expect: []}
+- name: envoy
+  category: proxy
+  matchers:
+    - {in: header, name: Server, regex: '^envoy'}
+    - {in: header, name: X-Envoy-Upstream-Service-Time, regex: '.'}
+  tests:
+    - {headers: {Server: envoy}, expect: [envoy]}
+    - {headers: {X-Envoy-Upstream-Service-Time: '12'}, expect: [envoy]}
+    - {headers: {Server: nginx}, expect: []}
+- name: varnish
+  category: proxy
+  matchers:
+    - {in: header, name: Via, regex: 'varnish(?: \((?:Varnish/)?(?P<version>[0-9][0-9.]*)\))?'}
+    - {in: header, name: X-Varnish, regex: '^[0-9]'}
+  tests:
+    - {headers: {Via: '1.1 varnish (Varnish/7.1)'}, expect: [varnish@7.1]}
+    - {headers: {X-Varnish: '32770 3'}, expect: [varnish]}
+    - {headers: {Via: '1.1 google'}, expect: []}
+- name: cloudflare
+  category: cdn
+  matchers:
+    - {in: header, name: Server, regex: '^cloudflare'}
+    - {in: header, name: CF-Ray, regex: '.'}
+  tests:
+    - {headers: {Server: cloudflare}, expect: [cloudflare]}
+    - {headers: {CF-Ray: 8a1b2c3d4e5f-ARN}, expect: [cloudflare]}
+    - {headers: {Server: nginx}, expect: []}
+- name: cloudfront
+  category: cdn
+  matchers:
+    - {in: header, name: X-Amz-Cf-Id, regex: '.'}
+    - {in: header, name: Via, regex: 'CloudFront'}
+  tests:
+    - {headers: {X-Amz-Cf-Id: abc123}, expect: [cloudfront]}
+    - {headers: {Via: '1.1 abc.cloudfront.net (CloudFront)'}, expect: [cloudfront]}
+    - {headers: {Via: '1.1 varnish'}, expect: []}
+- name: fastly
+  category: cdn
+  matchers:
+    - {in: header, name: X-Fastly-Request-Id, regex: '.'}
+    - {in: header, name: X-Served-By, regex: '^cache-'}
+  tests:
+    - {headers: {X-Fastly-Request-Id: abc}, expect: [fastly]}
+    - {headers: {X-Served-By: cache-arn1234-ARN}, expect: [fastly]}
+    - {headers: {X-Served-By: web-1}, expect: []}
+- name: akamai
+  category: cdn
+  matchers:
+    - {in: header, name: Server, regex: '^AkamaiGHost'}
+  tests:
+    - {headers: {Server: AkamaiGHost}, expect: [akamai]}
+    - {headers: {Server: nginx}, expect: []}
+- name: vercel
+  category: cdn
+  matchers:
+    - {in: header, name: Server, regex: '^Vercel'}
+    - {in: header, name: X-Vercel-Id, regex: '.'}
+  tests:
+    - {headers: {Server: Vercel}, expect: [vercel]}
+    - {headers: {X-Vercel-Id: arn1::abc}, expect: [vercel]}
+    - {headers: {Server: nginx}, expect: []}
+- name: netlify
+  category: cdn
+  matchers:
+    - {in: header, name: Server, regex: '^Netlify'}
+  tests:
+    - {headers: {Server: Netlify}, expect: [netlify]}
+    - {headers: {Server: nginx}, expect: []}

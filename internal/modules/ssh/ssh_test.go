@@ -11,6 +11,7 @@ import (
 
 	"golang.org/x/crypto/ssh"
 
+	"github.com/samma-io/samma-basic-scanner/internal/finding"
 	"github.com/samma-io/samma-basic-scanner/internal/scan"
 )
 
@@ -55,5 +56,28 @@ func TestBannerAndHostKey(t *testing.T) {
 	}
 	if !reflect.DeepEqual(facts, want) {
 		t.Fatalf("got %q (%v)", facts, res.Info)
+	}
+}
+
+func TestProblems(t *testing.T) {
+	ep := finding.Endpoint{Port: 22, Scheme: "ssh"}
+	ids := func(line string) []string {
+		var out []string
+		for _, p := range problems(line, ep) {
+			out = append(out, p.Check.ID)
+		}
+		return out
+	}
+	for line, want := range map[string][]string{
+		"SSH-2.0-OpenSSH_9.6p1 Ubuntu-3": nil,
+		"SSH-2.0-OpenSSH_7.4":            {"SAMMA-BASIC-SSH-VERSION-OUTDATED"},
+		"SSH-1.5-Foo":                    {"SAMMA-BASIC-SSH-PROTOCOL-V1"},
+		"SSH-1.99-OpenSSH_3.9p1":         {"SAMMA-BASIC-SSH-PROTOCOL-V1", "SAMMA-BASIC-SSH-VERSION-OUTDATED"},
+		"SSH-2.0-dropbear_2022.83":       nil,
+		"HTTP/1.1 400 Bad Request":       nil,
+	} {
+		if got := ids(line); !reflect.DeepEqual(got, want) {
+			t.Errorf("%q: got %v, want %v", line, got, want)
+		}
 	}
 }
