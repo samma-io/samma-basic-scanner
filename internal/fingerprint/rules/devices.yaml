@@ -1,0 +1,46 @@
+# Devices and appliances whose web interface says what they are.
+- name: routeros
+  category: device
+  matchers:
+    - {in: title, regex: 'RouterOS router configuration page', weight: 100}
+    - {in: body, regex: 'mikrotik', weight: 50}
+  tests:
+    - {title: RouterOS router configuration page, expect: [routeros]}
+    - {body: mikrotik, expect: []}
+- name: synology-dsm
+  category: device
+  matchers:
+    - {in: title, regex: '^Synology (?:DiskStation|RackStation)'}
+  tests:
+    - {title: Synology DiskStation, expect: [synology-dsm]}
+    - {title: Welcome, expect: []}
+- name: pfsense
+  category: device
+  matchers:
+    - {in: title, regex: 'pfSense', weight: 60}
+    - {in: body, regex: 'pfsense', weight: 60}
+  tests:
+    - {title: pfSense - Login, body: '<img src="/logo-pfsense.svg">', expect: [pfsense]}
+    - {title: pfSense - Login, expect: []}
+- name: unifi
+  category: device
+  matchers:
+    - {in: title, regex: '^UniFi', weight: 60}
+    - {in: body, regex: 'unifi', weight: 60}
+  tests:
+    - {title: UniFi Network, body: '<link href="/manage/angular/unifi.css">', expect: [unifi]}
+    - {title: UniFi Network, expect: []}
+- name: proxmox-ve
+  category: device
+  matchers:
+    - {in: title, regex: 'Proxmox Virtual Environment', weight: 100}
+  tests:
+    - {title: 'pve - Proxmox Virtual Environment', expect: [proxmox-ve]}
+    - {title: Welcome, expect: []}
+- name: talos
+  category: os
+  matchers:
+    - {in: header, name: Server, regex: '^Talos'}
+  tests:
+    - {headers: {Server: Talos}, expect: [talos]}
+    - {headers: {Server: nginx}, expect: []}

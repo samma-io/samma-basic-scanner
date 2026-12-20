@@ -1,0 +1,132 @@
+# Languages, frameworks, CMSs and applications. A single hint is weak (50);
+# two independent hints reach the threshold.
+- name: php
+  category: language
+  matchers:
+    - {in: header, name: X-Powered-By, regex: '^PHP(?:/(?P<version>[0-9][0-9.]*))?'}
+  tests:
+    - {headers: {X-Powered-By: PHP/8.2.1}, expect: [php@8.2.1]}
+    - {headers: {X-Powered-By: Express}, expect: []}
+- name: express
+  category: framework
+  matchers:
+    - {in: header, name: X-Powered-By, regex: '^Express'}
+  tests:
+    - {headers: {X-Powered-By: Express}, expect: [express]}
+    - {headers: {X-Powered-By: PHP/8.2.1}, expect: []}
+- name: aspnet
+  category: framework
+  matchers:
+    - {in: header, name: X-AspNet-Version, regex: '^(?P<version>[0-9][0-9.]*)'}
+    - {in: header, name: X-Powered-By, regex: '^ASP\.NET'}
+  tests:
+    - {headers: {X-AspNet-Version: 4.0.30319}, expect: [aspnet@4.0.30319]}
+    - {headers: {X-Powered-By: ASP.NET}, expect: [aspnet]}
+    - {headers: {X-Powered-By: PHP/8.2.1}, expect: []}
+- name: nextjs
+  category: framework
+  matchers:
+    - {in: header, name: X-Powered-By, regex: '^Next\.js(?: (?P<version>[0-9][0-9.]*))?'}
+    - {in: script, regex: '/_next/static/', weight: 60}
+    - {in: body, regex: '<script id="__NEXT_DATA__"', weight: 60}
+  tests:
+    - {headers: {X-Powered-By: Next.js}, expect: [nextjs]}
+    - {headers: {X-Powered-By: Next.js 14.2.3}, expect: [nextjs@14.2.3]}
+    - {scripts: ['/_next/static/chunks/main.js'], body: '<script id="__NEXT_DATA__" type="application/json">', expect: [nextjs]}
+    - {scripts: ['/_next/static/chunks/main.js'], expect: []}
+- name: nuxt
+  category: framework
+  matchers:
+    - {in: script, regex: '/_nuxt/', weight: 60}
+    - {in: body, regex: 'window\.__NUXT__', weight: 60}
+  tests:
+    - {scripts: ['/_nuxt/entry.js'], body: 'window.__NUXT__={}', expect: [nuxt]}
+    - {scripts: ['/_nuxt/entry.js'], expect: []}
+- name: wordpress
+  category: cms
+  matchers:
+    - {in: generator, regex: '^WordPress(?: (?P<version>[0-9][0-9.]*))?'}
+    - {in: script, regex: '/wp-(?:content|includes)/', weight: 60}
+    - {in: body, regex: '/wp-json/', weight: 60}
+  tests:
+    - {generator: WordPress 6.5.2, expect: [wordpress@6.5.2]}
+    - {scripts: ['/wp-includes/js/jquery.js'], body: '<link rel="https://api.w.org/" href="/wp-json/">', expect: [wordpress]}
+    - {scripts: ['/wp-includes/js/jquery.js'], expect: []}
+- name: drupal
+  category: cms
+  matchers:
+    - {in: generator, regex: '^Drupal(?: (?P<version>[0-9][0-9.]*))?'}
+    - {in: header, name: X-Generator, regex: '^Drupal(?: (?P<version>[0-9][0-9.]*))?'}
+  tests:
+    - {generator: Drupal 10 (https://www.drupal.org), expect: [drupal@10]}
+    - {headers: {X-Generator: Drupal 9 (https://www.drupal.org)}, expect: [drupal@9]}
+    - {generator: WordPress 6.5, expect: []}
+- name: joomla
+  category: cms
+  matchers:
+    - {in: generator, regex: '^Joomla!?(?: (?P<version>[0-9][0-9.]*))?'}
+  tests:
+    - {generator: 'Joomla! - Open Source Content Management', expect: [joomla]}
+    - {generator: Joomla 4.4.3, expect: [joomla@4.4.3]}
+    - {generator: WordPress 6.5, expect: []}
+- name: ghost
+  category: cms
+  matchers:
+    - {in: generator, regex: '^Ghost(?: (?P<version>[0-9][0-9.]*))?'}
+  tests:
+    - {generator: Ghost 5.79, expect: [ghost@5.79]}
+    - {generator: WordPress 6.5, expect: []}
+- name: shopify
+  category: cms
+  matchers:
+    - {in: header, name: X-ShopId, regex: '.'}
+    - {in: cookie, regex: '^_shopify_'}
+  tests:
+    - {headers: {X-ShopId: '12345'}, expect: [shopify]}
+    - {cookies: [_shopify_y], expect: [shopify]}
+    - {cookies: [sessionid], expect: []}
+- name: jquery
+  category: library
+  matchers:
+    - {in: script, regex: 'jquery[-.](?P<version>[0-9]+\.[0-9]+\.[0-9]+)(?:\.min)?\.js'}
+  tests:
+    - {scripts: ['/js/jquery-3.6.0.min.js'], expect: [jquery@3.6.0]}
+    - {scripts: ['/js/app.js'], expect: []}
+- name: grafana
+  category: app
+  matchers:
+    - {in: title, regex: '^Grafana', weight: 60}
+    - {in: body, regex: 'grafanaBootData', weight: 60}
+  tests:
+    - {title: Grafana, body: 'window.grafanaBootData = {}', expect: [grafana]}
+    - {title: Grafana, expect: []}
+- name: jenkins
+  category: app
+  matchers:
+    - {in: header, name: X-Jenkins, regex: '^(?P<version>[0-9][0-9.]*)'}
+  tests:
+    - {headers: {X-Jenkins: 2.440.1}, expect: [jenkins@2.440.1]}
+    - {headers: {X-Hudson: '1.395'}, expect: []}
+- name: gitlab
+  category: app
+  matchers:
+    - {in: cookie, regex: '^_gitlab_session$', weight: 60}
+    - {in: title, regex: 'GitLab', weight: 60}
+  tests:
+    - {cookies: [_gitlab_session], title: Sign in - GitLab, expect: [gitlab]}
+    - {title: Sign in - GitLab, expect: []}
+- name: minio
+  category: app
+  matchers:
+    - {in: header, name: Server, regex: '^MinIO'}
+  tests:
+    - {headers: {Server: MinIO}, expect: [minio]}
+    - {headers: {Server: nginx}, expect: []}
+- name: home-assistant
+  category: app
+  matchers:
+    - {in: title, regex: '^Home Assistant$', weight: 60}
+    - {in: body, regex: 'home-assistant', weight: 60}
+  tests:
+    - {title: Home Assistant, body: '<home-assistant></home-assistant>', expect: [home-assistant]}
+    - {title: Home Assistant, expect: []}

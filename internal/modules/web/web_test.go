@@ -149,3 +149,29 @@ func TestReferrerAndPermissionsPolicy(t *testing.T) {
 		t.Fatalf("present: %v", got)
 	}
 }
+
+func TestFingerprintNamesTheServerAndIsStable(t *testing.T) {
+	s := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Server", "nginx/1.27.5")
+		w.Header().Set("X-Powered-By", "Express")
+		http.SetCookie(w, &http.Cookie{Name: "sess", Value: "secret"})
+		if r.URL.Path != "/" {
+			http.NotFound(w, r)
+			return
+		}
+		fmt.Fprint(w, `<html><head><title>x</title><meta name="generator" content="WordPress 6.5.2"></head></html>`)
+	}))
+	defer s.Close()
+	run := func() scan.Result {
+		res, err := Fingerprint{Site: &Site{HTTPPort: "1", HTTPSPort: port(t, s)}}.Scan(context.Background(), target())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res
+	}
+	a, b := run(), run()
+	want := []string{"express", "nginx@1.27.5", "wordpress@6.5.2"}
+	if !reflect.DeepEqual(a.Facts["technologies"], want) || !reflect.DeepEqual(a.Facts, b.Facts) {
+		t.Fatalf("got %v and %v, want %v", a.Facts, b.Facts, want)
+	}
+}

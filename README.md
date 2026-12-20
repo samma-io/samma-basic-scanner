@@ -54,3 +54,12 @@ Exit codes: 0 succeeded, 1 failed, 2 no target, 143 timed out.
 
 No raw sockets, so no ICMP, traceroute or OS fingerprint. The image runs as uid 1000 with a
 read-only root filesystem and no capabilities.
+
+## Fingerprint rules
+
+`internal/fingerprint/rules/*.yaml` are embedded in the binary. A rule has matchers (`header`, `cookie`,
+`body`, `title`, `generator`, `script`, `favicon`, `notfound_header`, `notfound_body`), each with a regex and
+a weight; the rule matches when the weights add up to its threshold (default 100). A named group
+`(?P<version>...)` extracts the version. Every rule must carry fixtures (`tests:`), at least one that
+matches and one that does not, and `go test` runs them. The result is the fact `technologies`
+(sorted `name@version`); confidence and evidence are in `raw.info.matches`.

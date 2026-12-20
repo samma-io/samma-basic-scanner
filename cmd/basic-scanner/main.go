@@ -41,7 +41,7 @@ func main() {
 	site := &web.Site{}
 	modules := []scan.Module{
 		dns.Module{}, ip.Module{}, ports.Module{}, sshmod.Module{}, tls.Module{}, traceroute.Module{},
-		web.Redirects{Site: site}, web.Headers{Site: site}, web.Cookies{Site: site}, web.Content{Site: site},
+		web.Redirects{Site: site}, web.Headers{Site: site}, web.Cookies{Site: site}, web.Content{Site: site}, web.Fingerprint{Site: site},
 	}
 	os.Exit(run(ctx, os.Getenv, os.Stdout, modules))
 }
